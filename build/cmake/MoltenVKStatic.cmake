@@ -119,6 +119,16 @@ if(NOT BUILD_SHARED_LIBS)
     add_custom_target(MoltenVKMerged ALL
         DEPENDS \"\${CMAKE_BINARY_DIR}/libMoltenVK-merged.a\")
 
+    # The upstream install(TARGETS MoltenVK) above has already written
+    # libMoltenVK.a by this point. install(FILES) compares mtimes and can
+    # print "Up-to-date:" — silently KEEPING the unmerged archive — when the
+    # merge output ties or back-dates the plain archive's stamp (observed
+    # 2026-11-12 test_coldstorage: iOS-Debug installed the merged lib, while
+    # iOS-Release and iOS-sim-Release printed "Up-to-date:" and shipped the
+    # 48-member unmerged archive; the jobs also ran different Xcode toolchains
+    # — 16.4 vs 26.3-rc — whose libtool/archive date behavior differs).
+    # Remove the destination first so the merged archive is always copied.
+    install(CODE \"file(REMOVE \\\"\${CMAKE_INSTALL_PREFIX}/\${CMAKE_INSTALL_LIBDIR}/libMoltenVK.a\\\")\")
     install(FILES \"\${CMAKE_BINARY_DIR}/libMoltenVK-merged.a\"
             DESTINATION \"\${CMAKE_INSTALL_LIBDIR}\"
             RENAME \"libMoltenVK.a\")
