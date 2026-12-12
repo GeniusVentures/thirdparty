@@ -32,6 +32,11 @@ if(CMAKE_CROSSCOMPILING)
         -Dprotobuf_BUILD_TESTS:BOOL=OFF
         -Dprotobuf_MODULE_COMPATIBLE:BOOL=ON
         -Dprotobuf_INSTALL:BOOL=ON
+        # Always build absl in-tree and install it to <INSTALL_DIR>/lib/cmake/absl
+        # (where absl_HOST_DIR points). Without this, protobuf's find_package(absl)
+        # can pick up a system/Homebrew absl (arm64-only dylibs) and protoc fails
+        # to link its x86_64 slice — and no absl gets installed for consumers.
+        -Dprotobuf_FORCE_FETCH_DEPENDENCIES:BOOL=ON
         ${_PROTOBUF_HOST_EXTRA_CACHE_ARGS}
     )
 else()
@@ -109,6 +114,9 @@ ExternalProject_Add(protobuf
     ${_ZLIB_PACKAGE_ARGS}
     -Dprotobuf_MODULE_COMPATIBLE:BOOL=ON
     -Dprotobuf_MSVC_STATIC_RUNTIME:BOOL=ON
+    # Always build absl in-tree so ${INSTALL_DIR}/lib/cmake/absl (absl_DIR below)
+    # is populated; never consume a system/Homebrew absl.
+    -Dprotobuf_FORCE_FETCH_DEPENDENCIES:BOOL=ON
     DEPENDS zlib
 )
 ExternalProject_Get_Property(protobuf INSTALL_DIR)
