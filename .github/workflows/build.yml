@@ -363,6 +363,17 @@ jobs:
         id: create-release-tag
         env:
           TARGET_SHA: ${{ github.sha }}
+          # GeniusWallet 1b3ac32 (#300) / SuperGenius 475aa32bd precedent:
+          # every call here (retag REST, release view/create/edit) is a
+          # same-repo Contents operation on GITHUB_REPOSITORY, covered by
+          # this job's `permissions: contents: write` - the ephemeral
+          # GITHUB_TOKEN replaces the GNUS_TOKEN_1 PAT, which 403s on
+          # release creation. The workflow-level GH_TOKEN stays GNUS_TOKEN_1
+          # for any cross-repo use. This reusable workflow is only called
+          # same-repo (build-targets.yml), so github.token is scoped to
+          # GeniusVentures/thirdparty, and the caller job grants
+          # contents: write, matching this job-level grant.
+          GH_TOKEN: ${{ github.token }}
         run: |
           echo "Checking if release $RELEASE_TAG exists..."
 
@@ -431,6 +442,12 @@ jobs:
         if: ${{ inputs.upload }}
         working-directory: ${{env.BUILD_DIRECTORY}}
         shell: bash
+        env:
+          # Same-repo Contents operations (release upload, asset swap REST
+          # on repos/${GITHUB_REPOSITORY}/releases) - GITHUB_TOKEN covers
+          # them via this job's contents: write. See the create-release-tag
+          # step note.
+          GH_TOKEN: ${{ github.token }}
         # uploads.github.com intermittently fails large (1-2 GiB) assets with
         # "HTTP 500: Error saving asset" — retry instead of burning the build.
         # The new tarball is uploaded under a staged name so the previous asset
